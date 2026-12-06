@@ -27,8 +27,9 @@
 - 오너 SSH 키: `~/.ssh/miya.key` (VM 생성 시 받은 키. **저장소 안에 두지 말 것** — 공개 저장소).
   `ssh -i ~/.ssh/miya.key ubuntu@161.33.194.73`
 - 오라클 Security List에 TCP 80·443 인바운드, VM iptables에도 허용(초기 세팅 때 완료, `netfilter-persistent`로 영속).
-- 텔레그램 [@BotFather] **봇 토큰**과 본인 **chat id**(@userinfobot, 또는 봇에 메시지 후
-  `https://api.telegram.org/bot<TOKEN>/getUpdates`의 `chat.id`).
+- (선택) 텔레그램 [@BotFather] **봇 토큰**과 본인 **chat id**(@userinfobot, 또는 봇에 메시지 후
+  `https://api.telegram.org/bot<TOKEN>/getUpdates`의 `chat.id`). **`TELEGRAM_BOT_TOKEN`을 비우면
+  텔레그램 없이 게이트웨이(데스크톱)만 뜬다** — 2026-12 현재 이 상태로 운영.
 
 ## 1. 데스크톱에서 Google 연결 (이미 했으면 생략)
 앱에서 Google 연결(OAuth) 1회 수행. 동의화면은 이미 Production(2026-06-10).
@@ -47,7 +48,7 @@ core\target\release\pa-core.exe --data-dir . --export-secrets | ssh -i ~/.ssh/mi
 # (2) 서버에 접속해 나머지를 채운다
 ssh -i ~/.ssh/miya.key ubuntu@161.33.194.73
 echo "PA_SESSION_SECRET=$(openssl rand -base64 32)" >> /opt/miya/.env
-nano /opt/miya/.env   # OWNER_EMAIL, GOOGLE_LOGIN_CLIENT_ID, TELEGRAM_* 입력
+nano /opt/miya/.env   # OWNER_EMAIL, GOOGLE_LOGIN_CLIENT_ID, (선택) TELEGRAM_* 입력
 ```
 `GOOGLE_LOGIN_CLIENT_ID`는 `cloud.config.ts`의 `BAKED.googleLoginClientId`와 같은 값.
 
@@ -66,7 +67,7 @@ nano /opt/miya/.env   # OWNER_EMAIL, GOOGLE_LOGIN_CLIENT_ID, TELEGRAM_* 입력
 ## 4. 검증
 - `curl https://161-33-194-73.sslip.io/` → `ok`(게이트웨이 헬스).
 - `ssh … "cd /opt/miya && docker compose logs -f app"` → `pa-core starting`, `db ready`,
-  `core.ready`, `long-polling 시작`, `[gateway] WS listening on :8080`, `게이트웨이 인증: Google 로그인(세션 JWT)`.
+  `core.ready`, `[gateway] WS listening on :8080`, (텔레그램 켰을 때) `long-polling 시작`, `게이트웨이 인증: Google 로그인(세션 JWT)`.
 - 폰에서 봇에게 DM("오늘 일정 알려줘") → 응답. 일정 추가 → 인라인 예/아니요 → 생성.
 - 설치본 실행 → "Google로 로그인" → 접속.
 - `docker compose restart app` 후에도 `data/pa.sqlite` 유지 확인.

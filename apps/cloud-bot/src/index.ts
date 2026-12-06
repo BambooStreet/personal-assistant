@@ -17,7 +17,8 @@ function delay(ms: number): Promise<void> {
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const bot = new Bot(config.botToken);
+  // 토큰이 없으면 텔레그램 없이 게이트웨이만(D-028).
+  const bot = config.botToken ? new Bot(config.botToken) : null;
 
   let resolveReady!: () => void;
   const ready = new Promise<void>((r) => {
@@ -35,7 +36,7 @@ async function main(): Promise<void> {
       } else if (name === "notification.fired") {
         // v0: 단일 오너(user_id=1) → 오너 chat으로 전송.
         const n = data as NotificationFired;
-        bot.api
+        bot?.api
           .sendMessage(config.ownerChatId, formatNotification(n))
           .catch((e) => console.error("[bot] 알림 전송 실패:", e));
       }
@@ -49,14 +50,14 @@ async function main(): Promise<void> {
     },
   });
 
-  registerHandlers(bot, core, config);
+  if (bot) registerHandlers(bot, core, config);
 
   let shuttingDown = false;
   const shutdown = async () => {
     if (shuttingDown) return;
     shuttingDown = true;
     console.info("[bot] 종료 중…");
-    await bot.stop().catch(() => {});
+    await bot?.stop().catch(() => {});
     await core.shutdown().catch(() => {});
     process.exit(0);
   };
@@ -79,6 +80,12 @@ async function main(): Promise<void> {
         authenticator && config.gatewayToken ? " + " : ""
       }${config.gatewayToken ? "레거시 토큰" : ""}`,
     );
+  }
+
+  if (!bot) {
+    // 게이트웨이 서버와 Core 자식 프로세스가 프로세스를 살려 둔다.
+    console.info("[bot] TELEGRAM_BOT_TOKEN 없음 — 텔레그램 끄고 게이트웨이만 운영");
+    return;
   }
 
   // Core 준비 대기. 타임아웃돼도 폴링은 시작하되, 첫 요청은 에러로 안내될 수 있음.
