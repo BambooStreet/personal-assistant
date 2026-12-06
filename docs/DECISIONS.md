@@ -339,6 +339,8 @@ notes: "TV 30분 + 본인 발화 100회"
 
 ## D-017 — main 푸시 시 Fly 자동 배포(CI/CD)
 
+> ⚠️ **[D-028]로 대체됨(2026-12-06)** — 배포 대상이 오라클 VM으로 바뀌었다. 아래 세부 원칙은 승계.
+
 **일자**: 2026-06-15
 
 **결정**: `main` 푸시 시 GitHub Actions가 `flyctl deploy --remote-only`를 자동 실행(`.github/workflows/deploy.yml`). 인증은 레포 시크릿 `FLY_API_TOKEN`(app 스코프 deploy 토큰).
@@ -735,3 +737,35 @@ UI는 목록(불릿 + 미니 진행 바)과 상세(산길 SVG 위 노드).
 **"틈틈이"·"이동 간"처럼 시각으로 환원되지 않는 트리거는 알림을 쏘지 않고 목록에만 둔다** —
 억지로 시각을 정해 울리는 알림은 맥락과 안 맞아 금방 무시하게 된다.
 전제 조건이 하나 있다: 지금 생활 프로필이 **전부 미설정**이라, 그 값 없이는 매핑할 근거가 없다.
+
+---
+
+## D-028 — 클라우드 Core를 Fly.io에서 오라클 Always Free VM으로 (D-017 대체)
+
+**일자**: 2026-12-06
+
+**맥락**: 3개월 미사용 중 Fly 구독을 해지했고 앱·볼륨이 사라졌다(`personal-assistant-miya.fly.dev`
+NXDOMAIN). 설치본은 remote 전용(코어 미동봉, D-014)이라 서버 없이는 로그인조차 안 된다.
+Fly는 신규 무료분이 없어 상시 512MB+볼륨이 월 약 4달러. PaaS 무료 플랜(Render·Koyeb·Railway)은
+슬립·디스크 없음·소액 크레딧 중 하나에 걸려 SQLite 영속 + 상시 스케줄러 요구와 안 맞는다.
+
+**결정**: 오너가 이미 가진 오라클 계정(PAYG, 무료분만 사용)의 **Always Free VM**으로 옮긴다.
+
+- VM은 `VM.Standard.E2.1.Micro`(AMD, 1GB) + 스왑 2GB. ARM A1(2코어/12GB)이 목표였으나 도쿄 재고
+  부족(Out of capacity)으로 생성 실패 — 앱 런타임은 1GB로 충분(Fly 시절 512MB).
+- **빌드는 GitHub Actions 러너, 서버는 실행만.** 1GB에서 Rust 릴리스 빌드는 메모리 부족.
+  이미지는 레지스트리 없이 `docker save | gzip | ssh docker load` — 서버 쪽 레지스트리 로그인 0.
+- TLS는 Caddy 컨테이너(Let's Encrypt 자동). 도메인은 **sslip.io**(`161-33-194-73.sslip.io`) —
+  가입 없이 IP를 담은 무료 DNS.
+- CI 인증은 배포 전용 SSH 키(`ORACLE_SSH_KEY` 시크릿), 호스트 키는 workflow에 고정(accept-new 아님).
+- D-017의 세부(문서만 바뀐 푸시 스킵, `cancel-in-progress`, `workflow_dispatch`)는 그대로 승계.
+
+**트레이드오프 / 알고 넘어갈 것**
+- **IP가 곧 주소다.** VM을 다시 만들면 IP가 바뀌고 `Caddyfile`·`cloud.config.ts`(→ 설치본
+  재릴리스)·`deploy.yml`을 같이 고쳐야 한다. 필요해지면 Reserved IP 또는 자체 도메인으로.
+- sslip.io·Let's Encrypt라는 외부 무료 서비스 두 개에 의존한다.
+- VM의 OS 보안 업데이트·디스크·백업은 이제 오너 몫(Fly는 머신만 관리했음). DB 백업 자동화는 아직 없다.
+- 오라클 Always Free는 2026년에 ARM 한도를 줄였다는 보도가 있고, 유휴 인스턴스 회수 정책도
+  있었다 — 무료 조건이 바뀌면 다시 옮길 수 있게 배포는 Docker 이미지 + compose 파일로만 묶었다.
+
+**절차**: `docs/guides/DEPLOY.md`.

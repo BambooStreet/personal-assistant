@@ -5,7 +5,7 @@ name: Release Desktop (Windows)
 # 이미 설치된 앱은 latest.yml을 보고 electron-updater로 자동 업데이트한다.
 #
 # 코어(pa-core.exe)는 동봉하지 않는다 — 패키징 빌드는 remote(클라우드) 모드가 기본이라
-# 코어는 fly deploy(.github/workflows/deploy.yml)로 별도 관리된다(D-014).
+# 코어는 오라클 VM 배포(.github/workflows/deploy.yml, D-028)로 별도 관리된다(D-014).
 on:
   push:
     tags:

@@ -12,8 +12,9 @@ export interface ResolvedCloudConfig {
 
 // 출시 빌드 기본값. 오너가 본인 값으로 채워 커밋(클라이언트 id는 비밀 아님).
 const BAKED = {
-  gatewayUrl: "wss://personal-assistant-miya.fly.dev",
-  gatewayHttpUrl: "https://personal-assistant-miya.fly.dev",
+  // 오라클 VM(D-028). IP가 바뀌면 deploy/Caddyfile과 함께 바꾼다.
+  gatewayUrl: "wss://161-33-194-73.sslip.io",
+  gatewayHttpUrl: "https://161-33-194-73.sslip.io",
   // Google "Desktop app" OAuth 클라이언트 id. 클라우드 aud 검증값(fly secret
   // GOOGLE_LOGIN_CLIENT_ID)과 같아야 함. 비밀 아님 — 커밋 가능.
   googleLoginClientId: "371336567345-mourr41kugssugj788h8p01mlmm4oafn.apps.googleusercontent.com",

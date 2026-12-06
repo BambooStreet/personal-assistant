@@ -14,7 +14,7 @@ interface Pending {
 }
 
 export interface RemoteCoreOptions {
-  /** wss://<app>.fly.dev */
+  /** wss://<서버 도메인> (D-028) */
   url: string;
   /** PA_GATEWAY_TOKEN */
   token: string;
