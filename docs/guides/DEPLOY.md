@@ -79,7 +79,20 @@ nano /opt/miya/.env   # OWNER_EMAIL, GOOGLE_LOGIN_CLIENT_ID, (선택) TELEGRAM_*
 - 봇이 "허가된 사용자만" 응답: `TELEGRAM_ALLOWED_CHAT_IDS`에 본인 chat id 포함 여부 확인.
 - 인증서 발급 실패: 80 포트가 밖에서 열려 있는지(Security List + iptables) 확인 — `docker compose logs caddy`.
 - 비용 한도 초과 메시지: 설정의 일일 cap(기본 $1) 조정.
-- 백업: `data/pa.sqlite`를 가끔 `scp`로 내려받아 둔다(볼륨 스냅샷 자동화는 아직 없음).
+
+## 7. 백업 / 복구
+- **자동 백업**: `/etc/cron.d/miya-backup`이 매일 04:00 KST에 `sqlite3 .backup`(실행 중에도 안전)으로
+  `/opt/miya/backups/pa-YYYY-MM-DD.sqlite`를 만들고 14일 지난 건 지운다. 호스트에 `sqlite3` 필요.
+  VM을 새로 만들면 다시 깔 것:
+  ```bash
+  sudo apt-get install -y sqlite3
+  echo '0 19 * * * root sqlite3 /opt/miya/data/pa.sqlite ".backup /opt/miya/backups/pa-$(date +\%F).sqlite" && find /opt/miya/backups -maxdepth 1 -name "pa-*.sqlite" -mtime +14 -delete' | sudo tee /etc/cron.d/miya-backup
+  ```
+- ⚠️ 백업이 **같은 VM 안**에 있다 — VM·계정이 사라지면(Fly 때처럼) 같이 사라진다. 가끔 PC로 내려받는다:
+  `scp -i ~/.ssh/miya.key ubuntu@161.33.194.73:/opt/miya/backups/pa-<날짜>.sqlite .`
+- **복구**: `docker compose stop app` → 기존 `data/pa.sqlite*`를 옮겨 두고 → 단일 파일(WAL 없이)을
+  `data/pa.sqlite`로(root 소유) → `docker compose start app`. 옛 스키마여도 Core가 시작 시 마이그레이션한다.
+  로컬 DB를 올릴 땐 WAL까지 합친 스냅샷을 만든다(Python `sqlite3`의 `backup()` 등).
 
 ## 6. 데스크톱 접속 방식
 - **설치본**: 기본 remote. `cloud.config.ts`의 주소로 붙고 첫 실행 시 Google 로그인(9절).
