@@ -14,7 +14,7 @@
 | 특정 도메인(UI 등) 동작·불변식·열린 이슈 | [도메인 지식 맵](#도메인-지식-맵) → 해당 폴더 |
 | DB 테이블/스키마 확인 | [architecture/DATA-MODEL.md](./architecture/DATA-MODEL.md) |
 | 채팅 에이전트가 쓰는 도구 | [reference/CHAT-AGENT-TOOLS.md](./reference/CHAT-AGENT-TOOLS.md) |
-| 클라우드(Fly) 배포 절차 | [guides/DEPLOY.md](./guides/DEPLOY.md) |
+| 클라우드(오라클 VM) 배포 절차 | [guides/DEPLOY.md](./guides/DEPLOY.md) |
 | "왜 이렇게 결정했지?" | [DECISIONS.md](./DECISIONS.md) |
 | 지금 어디까지 됐지 / 다음 뭐 하지 | [planning/STATUS.md](./planning/STATUS.md) · [planning/ROADMAP.md](./planning/ROADMAP.md) |
 
@@ -56,7 +56,7 @@ docs/
     CHAT-AGENT-TOOLS.md  채팅 에이전트 도구 세트
   guides/              ← 작업 방법 (How-to / 온보딩)
     SETUP.md             개발 환경 재현
-    DEPLOY.md            Fly.io 배포·운영
+    DEPLOY.md            오라클 VM 배포·운영
   design/              ← 기능 설계 제안 (RFC류)
     CONVERSATION-PLAN.md
     CONVERSATION-REWORK.md

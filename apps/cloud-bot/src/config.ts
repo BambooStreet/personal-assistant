@@ -1,7 +1,8 @@
 // 봇 설정 — 전부 환경변수(Fly secrets/로컬 env)에서. 비밀값은 로깅 금지.
 
 export interface BotConfig {
-  botToken: string;
+  /** 없으면 텔레그램을 끄고 게이트웨이(데스크톱)만 띄운다(D-028). */
+  botToken: string | null;
   /** 허용된 텔레그램 chat id 집합. 이 목록이 곧 봇의 인증 경계. */
   allowedChatIds: Set<number>;
   /** 알림(notification.fired)을 보낼 오너 chat id. 미지정 시 allowed 첫 번째. */
@@ -40,15 +41,16 @@ function parseIds(raw: string | undefined): number[] {
 }
 
 export function loadConfig(): BotConfig {
-  const botToken = requireEnv("TELEGRAM_BOT_TOKEN");
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || null;
   const allowed = parseIds(process.env.TELEGRAM_ALLOWED_CHAT_IDS);
-  if (allowed.length === 0) {
+  // 허용목록이 곧 봇의 인증 경계 — 봇을 켤 거면 비어 있으면 안 된다.
+  if (botToken && allowed.length === 0) {
     throw new Error("TELEGRAM_ALLOWED_CHAT_IDS에 최소 1개의 chat id가 필요합니다");
   }
   const ownerRaw = process.env.TELEGRAM_OWNER_CHAT_ID;
   const ownerChatId = ownerRaw && Number.isFinite(Number(ownerRaw))
     ? Number(ownerRaw)
-    : allowed[0];
+    : (allowed[0] ?? 0);
 
   const gwPort = Number(process.env.PA_GATEWAY_PORT);
   return {

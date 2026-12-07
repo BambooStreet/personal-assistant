@@ -1,0 +1,6 @@
+# 서버 공인 IP가 바뀌면 이 주소와 apps/main/src/config/cloud.config.ts를 같이 바꾼다(D-028).
+# sslip.io = IP를 그대로 담은 무료 DNS. Caddy가 Let's Encrypt 인증서를 자동 발급·갱신.
+# reverse_proxy는 WebSocket 업그레이드도 그대로 넘긴다(데스크톱 wss 게이트웨이).
+161-33-194-73.sslip.io {
+	reverse_proxy app:8080
+}

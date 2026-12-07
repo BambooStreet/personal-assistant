@@ -1,30 +1,57 @@
-name: Deploy to Fly.io
+name: Deploy to Oracle VM
 
-# main 푸시 시 자동 배포. Dockerfile 멀티스테이지(Rust pa-core + cloud-bot)를
-# Fly 원격 빌더에서 빌드하므로 러너에 Docker 셋업이 필요 없다.
+# main 푸시 시 자동 배포(D-028, D-017 대체). 러너(amd64)에서 멀티스테이지 Dockerfile
+# (Rust pa-core + cloud-bot)을 빌드해 SSH로 서버에 `docker load` — 서버(1GB)는 빌드하지 않는다.
 on:
   push:
     branches: [main]
-    # 문서만 바뀐 푸시는 배포 스킵(코드와 섞인 푸시는 정상 배포됨 —
-    # paths-ignore는 "변경 파일 전부"가 매칭될 때만 스킵).
+    # 문서만 바뀐 푸시는 배포 스킵(paths-ignore는 "변경 파일 전부"가 매칭될 때만 스킵).
     paths-ignore:
       - "**.md"
       - "docs/**"
-  # Actions 탭에서 수동 배포도 가능하게.
   workflow_dispatch:
 
 # 배포가 겹치지 않도록 직렬화. 새 푸시가 오면 진행 중 배포를 취소.
 concurrency:
-  group: fly-deploy
+  group: oracle-deploy
   cancel-in-progress: true
+
+env:
+  DEPLOY_HOST: 161.33.194.73
+  DEPLOY_USER: ubuntu
+  # 서버 호스트 키 고정 — 중간자 방지(accept-new 대신). VM을 새로 만들면 갱신.
+  DEPLOY_KNOWN_HOST: "161.33.194.73 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMMwOJ6hYNecby2GFWEWJr8+Ya5EdW11d8QjkrO3Hzne"
 
 jobs:
   deploy:
-    name: fly deploy
+    name: build + deploy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-      - run: flyctl deploy --remote-only
+
+      - name: Build image
+        run: docker build -t miya-app:latest .
+
+      - name: SSH setup
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "$DEPLOY_KNOWN_HOST" > ~/.ssh/known_hosts
+
+      - name: Ship image + compose
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key $DEPLOY_USER@$DEPLOY_HOST"
+          scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy/Caddyfile "$DEPLOY_USER@$DEPLOY_HOST:/opt/miya/"
+          docker save miya-app:latest | gzip | $SSH 'gunzip | docker load'
+          $SSH 'cd /opt/miya && docker compose up -d --remove-orphans && docker image prune -f'
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS https://161-33-194-73.sslip.io/ >/dev/null; then echo ok; exit 0; fi
+            sleep 6
+          done
+          echo "health check failed"; exit 1

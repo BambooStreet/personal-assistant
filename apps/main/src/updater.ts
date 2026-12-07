@@ -1,6 +1,6 @@
 // 자동 업데이트 — electron-updater(NSIS) 래퍼.
 // 패키징된 빌드(remote 모드)에서 Electron 셸 + 렌더러만 갱신한다. Rust 코어는
-// fly deploy로 따로 관리되므로 여기서 다루지 않는다(D-014).
+// 오라클 VM 배포(D-028)로 따로 관리되므로 여기서 다루지 않는다(D-014).
 // 호스팅은 GitHub Releases(public repo) — package.json build.publish 참조.
 //
 // 상태는 단일 이벤트 `update.status`(payload: UpdateStatus)로 렌더러에 push.
